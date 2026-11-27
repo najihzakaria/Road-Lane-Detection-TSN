@@ -1,131 +1,229 @@
-# Road Lane Detection for Self-Driving Cars
 
-A classical computer-vision pipeline that highlights road lane markings in real time. Designed as the perception front-end for a self-driving car's lane-keeping module.
+# Road Lane Detection
+## Détection des lignes de voie par traitement du signal numérique
 
-**Inputs:** still images, video files, or a live webcam feed (via desktop GUI or CLI).
-**Outputs:** the original frame with the detected left/right lane lines and the driving corridor drawn on top, plus a status HUD that reports **detection state**, **live FPS**, **lane-centre offset in metres**, and a **lane-departure warning** (CENTERED / DRIFTING / LANE DEPARTURE!).
-**Performance:** ~50–65 FPS on a CPU for 960×540 dashcam video (well above the 25–30 FPS source rate, i.e. real-time with headroom).
+Projet académique — Master Ingénierie Informatique et Systèmes Embarqués (IISE).
 
----
+**Module : Traitement du Signal Numérique (TSN)**
 
-## Pipeline
+## 1. Présentation du projet
 
-1. **Gaussian Blur** — smooths sensor noise before edge detection.
-2. **Canny Edge Detection** — finds gradient discontinuities (potential lane edges).
-3. **HSV Colour Filtering** — restricts edges to white and yellow pixels typical of lane paint.
-4. **Region-of-Interest Mask** — discards sky, hood, and roadside clutter via a trapezoidal mask.
-5. **Probabilistic Hough Transform** — fits line segments to the surviving edges.
-6. **Slope-based Classification** — separates segments into left (negative slope) and right (positive slope), within a `[MIN_SLOPE, MAX_SLOPE]` band that rejects near-horizontal noise and near-vertical centre markings.
-7. **Bottom-x Filtering** — keeps only segments whose projected intersection with the bottom of the image falls inside an expected band for each side, excluding adjacent-lane markings.
-8. **Least-squares Averaging** — collapses surviving segments into one line per side.
-9. **Temporal Smoothing** — a rolling 10-frame buffer stabilises detections across video frames.
-10. **Vanishing-Point Capping** — the drawn polygon is clipped to never extrapolate past the point where the two lines converge, preventing the corridor from inverting into a bow-tie.
-11. **Lane-Centre Offset** — the camera's horizontal offset from the corridor midpoint is computed in metres (using a 3.7 m standard lane width) and surfaced as a **LANE DEPARTURE** warning when it exceeds half the lane width.
-12. **Overlay & HUD** — lane lines, translucent corridor polygon, and a two-row HUD with detection status, live FPS, lane-centre offset, and departure warning.
+Ce projet consiste à développer une application de détection automatique des lignes de voie sur des images, des vidéos et un flux webcam.
 
----
+Il repose sur des techniques classiques de traitement numérique des images et de vision par ordinateur, sans recours au Deep Learning.
 
-## Setup
+L'objectif est d'identifier les limites de la voie et de visualiser le corridor de circulation à l'aide d'une superposition verte.
+
+## 2. Objectifs
+
+- Appliquer les concepts du traitement du signal numérique aux images.
+- Réduire le bruit par filtrage numérique.
+- Analyser les fréquences spatiales avec la FFT 2D.
+- Étudier l'influence de la quantification.
+- Comparer différents filtres numériques.
+- Détecter les contours et les lignes de voie.
+- Développer une interface graphique interactive.
+
+## 3. Chaîne de traitement
+
+```mermaid
+flowchart TD
+    A[Image / Video / Webcam] --> B[Conversion en niveaux de gris]
+    B --> C[Filtrage gaussien]
+    C --> D[Detection des contours Canny]
+    D --> E[Region d'interet ROI]
+    E --> F[Transformee de Hough]
+    F --> G[Selection et estimation des lignes]
+    G --> H[Visualisation de la voie detectee]
+```
+
+## 4. Fonctionnalités
+
+- Chargement et traitement d'une image.
+- Détection des lignes sur une vidéo.
+- Acquisition et traitement via webcam.
+- Affichage des étapes de traitement.
+- Analyse spectrale FFT 2D.
+- Comparaison des filtres numériques.
+- Étude de la quantification.
+- Calcul de l'erreur quadratique moyenne (MSE).
+- Visualisation du corridor de circulation.
+- Arrêt du traitement vidéo.
+- Enregistrement du résultat final.
+
+## 5. Résultats expérimentaux
+
+### 5.1. Étapes de détection
+
+La chaîne de traitement comprend la conversion en niveaux de gris, le filtrage gaussien, la détection des contours par Canny, la sélection de la région d'intérêt et la transformée de Hough.
+
+![Étapes de détection](resultat_detection.png)
+
+### 5.2. Analyse spectrale FFT 2D
+
+La transformée de Fourier rapide bidimensionnelle permet d'analyser les fréquences spatiales de l'image avant et après filtrage.
+
+Le filtre gaussien atténue les hautes fréquences et réduit les variations rapides d'intensité.
+
+![Analyse spectrale](analyse_fft.png)
+
+### 5.3. Comparaison des filtres numériques
+
+Trois filtres sont étudiés :
+
+| Filtre | Principe |
+|---|---|
+| Moyenneur | Moyenne des pixels voisins |
+| Gaussien | Moyenne pondérée selon une distribution gaussienne |
+| Médian | Remplacement par la médiane des pixels voisins |
+
+Le filtre gaussien est retenu dans la chaîne principale pour réduire le bruit tout en conservant suffisamment les contours utiles.
+
+![Comparaison des filtres](comparaison_filtres.png)
+
+### 5.4. Étude de la quantification
+
+La quantification consiste à réduire le nombre de niveaux de gris d'une image.
+
+Le nombre de niveaux est donné par :
+
+L = 2^b
+
+où b représente le nombre de bits.
+
+| Nombre de bits | Niveaux de gris | MSE |
+|---|---:|---:|
+| 8 bits | 256 | 0.00 |
+| 4 bits | 16 | 26.71 |
+| 2 bits | 4 | 256.55 |
+| 1 bit | 2 | 7891.84 |
+
+Ces résultats correspondent à l'image utilisée lors de notre expérimentation.
+
+La diminution du nombre de bits entraîne une perte d'information et une augmentation de l'erreur quadratique moyenne (MSE).
+
+![Quantification](quantification.png)
+
+### 5.5. Amélioration de la détection
+
+Les lignes détectées sont estimées et prolongées afin de délimiter le corridor de circulation.
+
+![Détection améliorée](detection_finale.png)
+
+### 5.6. Résultat final
+
+![Résultat final](resultat_final.jpg)
+
+## 6. Technologies utilisées
+
+- Python
+- OpenCV
+- NumPy
+- Matplotlib
+- Pillow
+- SciPy
+- Tkinter
+- Git et GitHub
+
+## 7. Installation
+
+### Prérequis
+
+- Python 3.12 recommandé.
+- Git.
+- Webcam facultative.
+
+### Création de l'environnement virtuel
+
+```bash
+python -m venv venv
+```
+
+Activation sous Windows :
+
+```bash
+venv\Scripts\activate
+```
+
+Installation des dépendances :
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Requires Python 3.8+.
+## 8. Utilisation
 
----
-
-## Usage
-
-### Desktop GUI (recommended)
-
-Just run with no arguments to open the GUI:
+### Interface graphique principale
 
 ```bash
-python lane_detection.py
+python app.py
 ```
 
-You get **Open Image**, **Open Video**, and **Start Webcam** buttons, a **Stop** button, a **Debug pipeline view** toggle, and a live embedded preview. Closes cleanly with the window's close button.
+L'interface permet de charger des images et des vidéos, de démarrer la webcam et d'accéder aux différentes analyses numériques.
 
-### Command-line
+### Traitement et analyse des images
 
 ```bash
-# Single image
-python lane_detection.py test_road.jpg
-
-# Video file
-python lane_detection.py test_videos_real/solidWhiteRight.mp4
-
-# Live webcam
-python lane_detection.py webcam
-
-# Show the 4-panel diagnostic pipeline view
-python lane_detection.py test_road.jpg --debug
-
-# Disable writing the annotated output file
-python lane_detection.py drive.mp4 --no-save
-
-# Force-launch the GUI even with other args
-python lane_detection.py --gui
+python main.py
 ```
 
-Keyboard controls during a CLI video/webcam session:
-- `Q` — quit
-- `D` — toggle the debug pipeline view
-
-Run `python lane_detection.py --help` for full CLI documentation.
-
----
-
-## Generating a synthetic test image
+### Détection sur vidéo
 
 ```bash
-python make_test_image.py
+python video_detection.py
 ```
 
-Produces `test_road.jpg`, a 960×540 dashcam-style scene with two solid white outer lanes and a dashed yellow centre line.
+## 9. Structure du projet
 
----
+| Fichier | Description |
+|---|---|
+| app.py | Interface graphique principale |
+| main.py | Traitement d'image et analyses numériques |
+| video_detection.py | Détection des lignes sur vidéo |
+| lane_detection.py | Pipeline de détection initial |
+| make_test_image.py | Génération d'une image synthétique |
+| requirements.txt | Dépendances Python |
+| test_images_real/ | Images de test |
+| test_videos_real/ | Vidéos de test |
+| analyse_fft.png | Résultat de l'analyse spectrale |
+| comparaison_filtres.png | Comparaison des filtres |
+| quantification.png | Résultat de la quantification |
+| resultat_detection.png | Étapes de détection |
+| detection_finale.png | Détection améliorée |
+| resultat_final.jpg | Résultat enregistré |
+| README.md | Documentation du projet |
 
-## Files
+## 10. Limites du système
 
-| File                          | Purpose                                                          |
-| ----------------------------- | ---------------------------------------------------------------- |
-| `lane_detection.py`           | Main detection pipeline and CLI                                  |
-| `make_test_image.py`          | Generates the synthetic test image                               |
-| `test_road.jpg`               | Synthetic input image                                            |
-| `test_road_lanes.jpg`         | Synthetic annotated output                                       |
-| `test_road_debug.jpg`         | Synthetic 4-panel pipeline view                                  |
-| `test_images_real/`           | Real-world dashcam frames (Udacity CarND-LaneLines public set)   |
-| `test_images_real/output/`    | Annotated + debug outputs for each real frame                    |
-| `test_videos_real/`           | Real-world dashcam videos (Udacity CarND-LaneLines public set)   |
-| `test_videos_real/*_lanes.mp4`| Annotated output videos                                          |
-| `requirements.txt`            | Python dependencies                                              |
+La qualité de la détection dépend notamment :
 
-### Running the real-image batch
+- Des conditions d'éclairage.
+- De la visibilité des marquages routiers.
+- De la position et de l'orientation de la caméra.
+- De la présence de virages prononcés.
+- Des obstacles et des ombres sur la chaussée.
 
-```bash
-python -c "
-import cv2, os, glob; from lane_detection import process_frame
-os.makedirs('test_images_real/output', exist_ok=True)
-for p in sorted(glob.glob('test_images_real/*.jpg')):
-    cv2.imwrite(f'test_images_real/output/{os.path.basename(p)}', process_frame(cv2.imread(p)))
-"
-```
+Ce projet constitue un prototype pédagogique et non un système de conduite autonome validé pour une utilisation réelle.
 
----
+## 11. Perspectives
 
-## Tuning
+- Amélioration de la détection dans les virages.
+- Adaptation automatique des seuils de détection.
+- Amélioration de la stabilité temporelle.
+- Intégration sur un système embarqué Raspberry Pi ou NVIDIA Jetson.
+- Développement d'un système d'alerte de franchissement de ligne.
 
-All thresholds live at the top of `lane_detection.py` under the **Tunable parameters** section. The most useful knobs:
+## 12. Sources
 
-- `CANNY_LOW` / `CANNY_HIGH` — edge-detection sensitivity.
-- `HOUGH_THRESHOLD`, `HOUGH_MIN_LEN`, `HOUGH_MAX_GAP` — line-segment strictness.
-- `WHITE_*`, `YELLOW_*` — HSV bounds for lane-paint colours.
-- `ROI_TOP_RATIO` — how far up the frame the road trapezoid extends.
-- `SMOOTHING_FRAMES` — temporal-smoothing window length.
-- `MIN_SLOPE` / `MAX_SLOPE` — slope band kept after Hough; discards near-horizontal noise and near-vertical centre markings.
-- `LEFT_BOTTOM_X_RANGE` / `RIGHT_BOTTOM_X_RANGE` — accepted horizontal-position bands (as a fraction of width) where each lane line is allowed to meet the bottom of the image; filters out adjacent-lane markings.
-- `VP_CAP_BUFFER` — pixels below the vanishing point at which the drawn driving-corridor polygon is clipped, so it never extrapolates past the convergence point and inverts into a bow-tie shape.
-- `LANE_WIDTH_M` — assumed real-world lane width (default 3.7 m) used to convert pixel offset → metres.
-- `DRIFT_RATIO` / `DEPARTURE_RATIO` — `|offset| / (corridor/2)` thresholds above which the HUD shows `DRIFTING` and `LANE DEPARTURE!` respectively.
+- Documentation OpenCV : https://docs.opencv.org/
+- Documentation NumPy : https://numpy.org/doc/
+- Documentation Matplotlib : https://matplotlib.org/
+- Udacity CarND Lane Lines : https://github.com/udacity/CarND-LaneLines-P1
+
+## 13. Conclusion
+
+Ce projet met en pratique les principales notions du traitement du signal numérique appliquées à la vision par ordinateur.
+
+Les résultats obtenus illustrent l'intérêt du filtrage numérique, de l'analyse fréquentielle, de la quantification et de la détection des contours dans une application de détection des lignes de voie.
+
+L'interface graphique facilite l'exploitation et la visualisation des différentes étapes de traitement.
