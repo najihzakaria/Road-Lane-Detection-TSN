@@ -227,3 +227,46 @@ Ce projet met en pratique les principales notions du traitement du signal numér
 Les résultats obtenus illustrent l'intérêt du filtrage numérique, de l'analyse fréquentielle, de la quantification et de la détection des contours dans une application de détection des lignes de voie.
 
 L'interface graphique facilite l'exploitation et la visualisation des différentes étapes de traitement.
+
+
+## 14. Modélisation et simulation sous MATLAB/Simulink
+
+Afin de compléter l'implémentation Python, une chaîne de traitement numérique des images a été réalisée sous MATLAB Online R2026b et Simulink.
+
+### Chaîne de traitement
+
+Image RGB → Niveaux de gris → Filtrage gaussien → Contours Canny → Région d'intérêt (ROI) → Transformée de Hough → Résultat final.
+
+### Paramètres de simulation
+
+| Paramètre | Valeur |
+|---|---|
+| Résolution de l'image | 960 × 540 pixels |
+| Quantification | 8 bits par canal |
+| Noyau gaussien | 5 × 5 |
+| Sigma | 1,5 |
+| Seuils Canny | 0,1 et 0,3 |
+| Nombre maximal de pics de Hough | 20 |
+| FillGap | 100 pixels |
+| MinLength | 20 pixels |
+
+### Exécution
+
+Ouvrir le dossier `simulink` dans MATLAB, puis exécuter le script `run_simulation.m`.
+
+### Résultat de simulation
+
+![Résultat Simulink](simulink/resultat_simulink.png)
+
+### Comparaison Python / Simulink
+
+Les deux implémentations reposent sur une chaîne de traitement similaire. L'application Python permet de reconstruire et de colorer la voie complète, tandis que le modèle Simulink permet de détecter et de visualiser les segments de droite correspondant aux marquages routiers.
+
+La simulation a été exécutée avec succès. La détection partielle de la ligne gauche constitue une limite du modèle actuel.
+
+### Fichiers Simulink
+
+- `Lane_Detection_Simulation.slx` : modèle Simulink.
+- `run_simulation.m` : script de lancement et de visualisation.
+- `solidWhiteRight.jpg` : image de test.
+- `resultat_simulink.png` : résultat de la simulation.
